@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { SetupForm } from "./setup-form";
 
+export const dynamic = "force-dynamic";
+
 export default async function SetupPage() {
   const userCount = await prisma.user.count();
   if (userCount > 0) {
