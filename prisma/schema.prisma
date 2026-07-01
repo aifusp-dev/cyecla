@@ -1,0 +1,113 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum ColumnType {
+  TEXT
+  NUMBER
+  DATE
+  CURRENCY
+  BOOLEAN
+}
+
+model Company {
+  id        String   @id @default(cuid())
+  name      String
+  createdAt DateTime @default(now())
+
+  users  User[]
+  tables Table[]
+
+  @@map("companies")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  companyId String
+  email     String   @unique
+  name      String
+  password  String
+  createdAt DateTime @default(now())
+
+  company       Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  createdTables Table[]       @relation("TableCreatedBy")
+  createdRows   Row[]         @relation("RowCreatedBy")
+  chatMessages  ChatMessage[]
+
+  @@index([companyId])
+  @@map("users")
+}
+
+model Table {
+  id          String   @id @default(cuid())
+  companyId   String
+  name        String
+  description String?
+  createdById String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  createdBy User     @relation("TableCreatedBy", fields: [createdById], references: [id])
+  columns   Column[]
+  rows      Row[]
+
+  @@unique([companyId, name])
+  @@index([companyId])
+  @@map("tables")
+}
+
+model Column {
+  id        String     @id @default(cuid())
+  tableId   String
+  name      String
+  type      ColumnType
+  order     Int
+  required  Boolean    @default(false)
+  createdAt DateTime   @default(now())
+
+  table Table @relation(fields: [tableId], references: [id], onDelete: Cascade)
+
+  @@unique([tableId, name])
+  @@index([tableId])
+  @@map("columns")
+}
+
+// data is keyed by Column.id (stable across renames), e.g.
+// { "clx123col1": "Proveedor X", "clx123col2": 450.30, "clx123col3": "2026-06-15" }
+model Row {
+  id          String   @id @default(cuid())
+  tableId     String
+  data        Json
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  table     Table @relation(fields: [tableId], references: [id], onDelete: Cascade)
+  createdBy User? @relation("RowCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([tableId])
+  @@map("rows")
+}
+
+model ChatMessage {
+  id        String   @id @default(cuid())
+  companyId String
+  userId    String
+  role      String // "user" | "model"
+  content   String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, createdAt])
+  @@map("chat_messages")
+}
