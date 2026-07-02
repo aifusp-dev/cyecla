@@ -40,7 +40,10 @@ function toComparable(type: Column["type"], raw: unknown): number | string | nul
     const t = new Date(String(raw)).getTime();
     return Number.isNaN(t) ? null : t;
   }
-  if (type === "BOOLEAN") return raw ? "true" : "false";
+  if (type === "BOOLEAN") {
+    if (typeof raw === "string") return raw.trim().toLowerCase() === "true" ? "true" : "false";
+    return raw ? "true" : "false";
+  }
   return String(raw).toLowerCase();
 }
 
